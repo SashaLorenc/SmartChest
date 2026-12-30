@@ -15,7 +15,9 @@ namespace SmartChest.UI
     [HarmonyPatch]
     internal static class TooltipPatch
     {
-        private const string Marker = "<!--sc-->";
+        // size=0 : TextMeshPro de certaines builds affiche les commentaires HTML tels quels,
+        // la taille 0 rend la marque invisible tout en gardant la détection anti-doublon.
+        private const string Marker = "<size=0><!--sc--></size>";
 
         private static IEnumerable<MethodBase> TargetMethods()
         {
