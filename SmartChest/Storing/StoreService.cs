@@ -29,6 +29,8 @@ namespace SmartChest.Storing
         private class Report
         {
             public int Moved;
+            /// <summary>Objets envoyés dans le stash Epic Loot (pas dans un coffre).</summary>
+            public int Stashed;
             public readonly HashSet<Container> UsedChests = new HashSet<Container>();
             /// <summary>Coffres catégorisés qui n'ont pas pu tout prendre faute de place.</summary>
             public readonly List<Container> FullChests = new List<Container>();
@@ -51,7 +53,7 @@ namespace SmartChest.Storing
                 if (t != null) targets.Add(t);
             }
 
-            Run(player, targets);
+            Run(player, targets, true);
         }
 
         /// <summary>Range uniquement dans le coffre ouvert, en ne déposant que les objets de ses catégories.</summary>
@@ -64,7 +66,8 @@ namespace SmartChest.Storing
                 player.Message(MessageHud.MessageType.Center, "$smartchest_msg_no_categories");
                 return;
             }
-            Run(player, new List<Target> { t });
+            // « Ranger ici » vise ce coffre précis : pas de détour par le stash Epic Loot.
+            Run(player, new List<Target> { t }, false);
         }
 
         private static Target MakeTarget(Container c, Player player, float distance, bool isOpenByMe)
@@ -94,16 +97,27 @@ namespace SmartChest.Storing
             };
         }
 
-        private static void Run(Player player, List<Target> targets)
+        private static void Run(Player player, List<Target> targets, bool epicLootStash)
         {
-            if (targets.Count == 0)
-            {
-                player.Message(MessageHud.MessageType.Center, "$smartchest_msg_no_chest");
-                return;
-            }
-
             Inventory playerInv = player.GetInventory();
             var report = new Report();
+
+            // D'abord le stash de la table d'enchantement (Epic Loot), sinon un coffre
+            // générique prendrait les matériaux d'enchantement avant la table.
+            if (epicLootStash && Plugin.EpicLootStash.Value)
+            {
+                report.Stashed = EpicLootCompat.TryDepositNearby(player, Plugin.StoreRadius.Value,
+                    item => CanStore(player, playerInv, item) && CatalogManager.EpicLootStashWanted(item));
+            }
+
+            if (targets.Count == 0)
+            {
+                if (report.Stashed == 0)
+                    player.Message(MessageHud.MessageType.Center, "$smartchest_msg_no_chest");
+                else
+                    ShowReport(player, report);
+                return;
+            }
 
             // Copie de la liste : on modifie l'inventaire pendant la boucle.
             // On lit la liste brute de la grille principale (comme Quick Stack Store) : avec Equipment and
@@ -159,9 +173,17 @@ namespace SmartChest.Storing
 
         private static void ShowReport(Player player, Report report)
         {
+            if (report.Stashed > 0)
+            {
+                string stashMsg = string.Format(Localization.instance.Localize("$smartchest_msg_epicloot_stash"), report.Stashed);
+                player.Message(MessageHud.MessageType.TopLeft, stashMsg);
+            }
+
             string msg = report.Moved == 0
                 ? Localization.instance.Localize("$smartchest_msg_nothing")
                 : string.Format(Localization.instance.Localize("$smartchest_stored_summary"), report.Moved, report.UsedChests.Count);
+            // Rien en coffre mais quelque chose au stash : ne pas afficher « Rien à ranger » par-dessus.
+            if (report.Moved == 0 && report.Stashed > 0) return;
             player.Message(MessageHud.MessageType.Center, msg);
 
             if (!Plugin.FullChestAlert.Value) return;

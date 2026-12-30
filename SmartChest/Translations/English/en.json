@@ -23,6 +23,8 @@
   "smartchest_cat_boss": "Boss items",
   "smartchest_cat_divers": "Misc",
   "smartchest_cat_valeurs": "Valuables",
+  "smartchest_cat_epicloot": "EpicLoot",
+  "smartchest_msg_epicloot_stash": "{0} EpicLoot items sent to the enchanting stash",
   "smartchest_store_here": "Store here",
   "smartchest_close": "Close",
   "smartchest_mode": "Mode",
