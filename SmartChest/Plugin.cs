@@ -22,6 +22,7 @@ namespace SmartChest
     [BepInDependency(ModCompat.AzuEPI, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(ModCompat.MultiUserChest, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(ModCompat.DynamicStoragePiles, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(EpicLootGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
     public class Plugin : BaseUnityPlugin
     {
@@ -30,6 +31,8 @@ namespace SmartChest
         public const string ModVersion = "1.0.0";
 
         public const string QuickStackStoreGuid = "goldenrevolver.quick_stack_store";
+        // Epic Loot : optionnel, les objets tagués EpicLoot partent dans le stash de la table d'enchantement
+        public const string EpicLootGuid = "randyknapp.mods.epicloot";
 
         public static Plugin Instance { get; private set; }
         public static ManualLogSource Log { get; private set; }
@@ -41,6 +44,7 @@ namespace SmartChest
         public static ConfigEntry<bool> ShowCategoriesInTooltip;
         public static ConfigEntry<bool> QuickStackIntegration;
         public static ConfigEntry<bool> AutoStoreIntegration;
+        public static ConfigEntry<bool> EpicLootStash;
         public static ConfigEntry<ButtonPlacement> ButtonsPlacement;
         public static ConfigEntry<float> ButtonsOffsetX;
         public static ConfigEntry<float> ButtonsOffsetY;
@@ -67,6 +71,7 @@ namespace SmartChest
             HoverTracker.Init(_harmony);
             QuickStackStoreCompat.TryInit(_harmony);
             AzuAutoStoreCompat.TryInit(_harmony);
+            EpicLootCompat.TryInit(_harmony);
 
             Logger.LogInfo($"{ModName} {ModVersion} chargé.");
         }
@@ -145,6 +150,9 @@ namespace SmartChest
 
             AutoStoreIntegration = Config.Bind("Compatibilite", "AzuAutoStore", true,
                 "Avec AzuAutoStore : les coffres catégorisés reçoivent les objets de leurs catégories, et en mode strict refusent les autres.");
+
+            EpicLootStash = Config.Bind("Compatibilite", "EpicLootStash", true,
+                "Avec Epic Loot : au rangement par catégorie, les objets tagués EpicLoot (matériaux et objets magiques déposables) partent d'abord dans le stash de la table d'enchantement à portée, avant les coffres. Retirer la catégorie EpicLoot d'un objet (touche K) l'exclut du stash.");
 
             SkipHotbar = Config.Bind("Rangement", "IgnorerBarreRaccourcis", true,
                 "Ne jamais ranger les objets de la barre de raccourcis (1 à 8).");

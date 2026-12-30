@@ -80,27 +80,62 @@ namespace SmartChest.Catalog
         /// </summary>
         public static List<string> GetItemCategories(ItemDrop.ItemData item)
         {
+            // Tag EpicLoot automatique (jamais en cache par prefab : il dépend de l'instance,
+            // voir EpicLootRules). Un choix manuel le remplace. Avec le tag EpicLoot, les
+            // catégories par défaut disparaissent : l'objet n'a que le tag EpicLoot, donc
+            // il ne part ni dans un coffre Matériaux ni dans un coffre Divers.
+            bool autoEpic = AutoEpicLoot(item);
             var result = new List<string>();
             foreach (string id in RawCategories(item))
+            {
+                if (autoEpic) continue;
                 if (_byId.ContainsKey(id)) result.Add(id);
+            }
+            if (autoEpic && !result.Contains(DefaultRules.EpicLoot)) result.Add(DefaultRules.EpicLoot);
             return result;
         }
+
+        private static bool AutoEpicLoot(ItemDrop.ItemData item) =>
+            item != null && !IsOverridden(item) && _byId.ContainsKey(DefaultRules.EpicLoot)
+            && EpicLootRules.IsEpicLoot(item);
+
+        /// <summary>L'objet est-il un objet Epic Loot (stashable ou magique), instance par instance ?</summary>
+        public static bool IsEpicLootItem(ItemDrop.ItemData item) => EpicLootRules.IsEpicLoot(item);
+
+        /// <summary>
+        /// Veut-on envoyer cet objet au stash Epic Loot ? Oui par défaut, non si l'utilisateur
+        /// a retiré la catégorie EpicLoot à la main. N'appelle jamais IsEpicLoot/IsStashable :
+        /// sûr à utiliser dans le préfixe pendant DepositAll (pas de récursion).
+        /// </summary>
+        public static bool EpicLootStashWanted(ItemDrop.ItemData item) =>
+            item != null && _byId.ContainsKey(DefaultRules.EpicLoot)
+            && (!IsOverridden(item) || GetItemCategories(item).Contains(DefaultRules.EpicLoot));
 
         /// <summary>L'objet a-t-il au moins une des catégories données ? (sans créer de liste : appelé pour chaque objet à chaque rangement)</summary>
         public static bool MatchesAny(ItemDrop.ItemData item, ICollection<string> categoryIds)
         {
             if (item == null || categoryIds == null || categoryIds.Count == 0) return false;
+            bool autoEpic = AutoEpicLoot(item);
             foreach (string id in RawCategories(item))
+            {
+                if (autoEpic) continue;
                 if (categoryIds.Contains(id) && _byId.ContainsKey(id)) return true;
-            return false;
+            }
+            return autoEpic && categoryIds.Contains(DefaultRules.EpicLoot);
         }
 
         /// <summary>Rang d'un objet pour le tri : position de sa première catégorie dans le catalogue.</summary>
         public static int SortRank(ItemDrop.ItemData item)
         {
+            bool autoEpic = AutoEpicLoot(item);
             int best = int.MaxValue;
             foreach (string id in RawCategories(item))
+            {
+                if (autoEpic) continue;
                 if (_rank.TryGetValue(id, out int r) && r < best) best = r;
+            }
+            if (autoEpic && _rank.TryGetValue(DefaultRules.EpicLoot, out int er) && er < best)
+                best = er;
             return best;
         }
 
@@ -197,6 +232,8 @@ namespace SmartChest.Catalog
         {
             foreach (var def in DefaultRules.CreateDefaultCategories())
             {
+                // La catégorie EpicLoot n'existe que si le mod Epic Loot est installé.
+                if (def.Id == DefaultRules.EpicLoot && !EpicLootRules.IsInstalled) continue;
                 if (!_data.Categories.Any(c => c.Id == def.Id))
                     _data.Categories.Add(def);
             }

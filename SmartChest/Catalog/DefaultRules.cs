@@ -26,6 +26,7 @@ namespace SmartChest.Catalog
         public const string BossItems = "boss";
         public const string Valuables = "valeurs";
         public const string Misc = "divers";
+        public const string EpicLoot = "epicloot";
 
         public static List<Category> CreateDefaultCategories()
         {
@@ -47,6 +48,7 @@ namespace SmartChest.Catalog
                 Def(BossItems, "C0392B"),
                 Def(Valuables, "F7DC6F"),
                 Def(Misc, "7F8C8D"),
+                Def(EpicLoot, "8E44AD"),
             };
         }
 

@@ -70,7 +70,7 @@ namespace SmartChest.Compat
             {
                 Plugin.QuickStackStoreGuid, AedenEPI, ComfyQuickSlots, OdinsQoL, OdinsExtendedInventory, RandyEquipmentQuickSlots,
                 AzuEPI, BetterArchery, MultiUserChest, DynamicStoragePiles, AzuAutoStore, AdventureBackpacks, Backpacks,
-                Jewelcrafting, CurrencyPocket, SmartContainers, Auga,
+                Jewelcrafting, CurrencyPocket, SmartContainers, Auga, Plugin.EpicLootGuid,
             };
             string found = string.Join(", ", all.Where(Has));
             Plugin.Log.LogInfo("Mods compatibles détectés : " + (found.Length > 0 ? found : "aucun"));
