@@ -81,14 +81,14 @@ namespace SmartChest.Catalog
         public static List<string> GetItemCategories(ItemDrop.ItemData item)
         {
             // Tag EpicLoot automatique (jamais en cache par prefab : il dépend de l'instance,
-            // voir EpicLootRules). Un choix manuel le remplace. « Divers » n'est que le repli
-            // par défaut : avec le tag EpicLoot, il disparaît pour ne pas envoyer l'objet
-            // dans un coffre Divers quand aucun stash n'est à portée.
+            // voir EpicLootRules). Un choix manuel le remplace. Avec le tag EpicLoot, les
+            // catégories par défaut disparaissent : l'objet n'a que le tag EpicLoot, donc
+            // il ne part ni dans un coffre Matériaux ni dans un coffre Divers.
             bool autoEpic = AutoEpicLoot(item);
             var result = new List<string>();
             foreach (string id in RawCategories(item))
             {
-                if (autoEpic && id == DefaultRules.Misc) continue;
+                if (autoEpic) continue;
                 if (_byId.ContainsKey(id)) result.Add(id);
             }
             if (autoEpic && !result.Contains(DefaultRules.EpicLoot)) result.Add(DefaultRules.EpicLoot);
@@ -115,11 +115,10 @@ namespace SmartChest.Catalog
         public static bool MatchesAny(ItemDrop.ItemData item, ICollection<string> categoryIds)
         {
             if (item == null || categoryIds == null || categoryIds.Count == 0) return false;
-            bool autoEpic = (categoryIds.Contains(DefaultRules.EpicLoot) || categoryIds.Contains(DefaultRules.Misc))
-                && AutoEpicLoot(item);
+            bool autoEpic = AutoEpicLoot(item);
             foreach (string id in RawCategories(item))
             {
-                if (autoEpic && id == DefaultRules.Misc) continue;
+                if (autoEpic) continue;
                 if (categoryIds.Contains(id) && _byId.ContainsKey(id)) return true;
             }
             return autoEpic && categoryIds.Contains(DefaultRules.EpicLoot);
@@ -132,7 +131,7 @@ namespace SmartChest.Catalog
             int best = int.MaxValue;
             foreach (string id in RawCategories(item))
             {
-                if (autoEpic && id == DefaultRules.Misc) continue;
+                if (autoEpic) continue;
                 if (_rank.TryGetValue(id, out int r) && r < best) best = r;
             }
             if (autoEpic && _rank.TryGetValue(DefaultRules.EpicLoot, out int er) && er < best)
